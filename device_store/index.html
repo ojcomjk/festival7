@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- 등록번호를 이 기기의 브라우저(localStorage)에 보관하는 화면 없는 컴포넌트 -->
+<html lang="ko">
+<head><meta charset="utf-8"></head>
+<body>
+<script>
+  const KEY = "festival_visitor_id";
+  let lastSent;
+
+  function send(type, data) {
+    window.parent.postMessage({ isStreamlitMessage: true, type, ...data }, "*");
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.data.type !== "streamlit:render") return;
+    const { action, visitor_id } = event.data.args;
+    let saved = "";
+    let available = true;
+    try {
+      if (action === "save" && visitor_id) localStorage.setItem(KEY, visitor_id);
+      if (action === "clear") localStorage.removeItem(KEY);
+      saved = localStorage.getItem(KEY) || "";
+    } catch (e) {
+      available = false; // 시크릿 모드 등 저장이 막힌 브라우저
+    }
+    const value = { id: saved, available };
+    const text = JSON.stringify(value);
+    if (text !== lastSent) {
+      lastSent = text;
+      send("streamlit:setComponentValue", { value, dataType: "json" });
+    }
+  });
+
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 0 });
+</script>
+</body>
+</html>
